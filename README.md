@@ -54,6 +54,7 @@ Overview, Sessions, Usage & Cost, Insights, and project briefings share a **7-da
 ### Session detail
 
 - Detailed view with session transcript that clearly presents the agent trajectory.
+- User and assistant messages render GitHub-flavored Markdown, including lists, links, tables, and code blocks; reasoning and tool content remain plain text.
 
 <a href="https://raw.githubusercontent.com/elite-flacco/agent-sessions/main/docs/screenshots/session-detail.png"><img src="docs/screenshots/session-detail.png" width="720" alt="Session detail" /></a>
 

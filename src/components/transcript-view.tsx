@@ -15,6 +15,8 @@ import {
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { countLabel } from "@/lib/format";
 import {
   isDelegationCall,
@@ -804,7 +806,7 @@ function MessageBlock({ entry }: { entry: TranscriptEntry }) {
           </time>
         )}
       </header>
-      {entry.content && <ClampedContent content={entry.content} />}
+      {entry.content && <ClampedContent content={entry.content} markdown />}
     </article>
   );
 }
@@ -1008,21 +1010,36 @@ function ToolRow({
   );
 }
 
-function ClampedContent({ content }: { content: string }) {
+function ClampedContent({
+  content,
+  markdown = false,
+}: {
+  content: string;
+  markdown?: boolean;
+}) {
   const [showAll, setShowAll] = useState(false);
-  if (content.length <= CLAMP_CHARS)
-    return <p className="transcript-content">{content}</p>;
+  const isLong = content.length > CLAMP_CHARS;
+  const visible =
+    isLong && !showAll
+      ? `${content.slice(0, CLAMP_CHARS).trimEnd()}…`
+      : content;
   return (
     <>
-      <p className="transcript-content">
-        {showAll ? content : `${content.slice(0, CLAMP_CHARS).trimEnd()}…`}
-      </p>
-      <button
-        className="transcript-clamp-toggle"
-        onClick={() => setShowAll((value) => !value)}
-      >
-        {showAll ? "Show less" : "Show all"}
-      </button>
+      {markdown ? (
+        <div className="transcript-content transcript-markdown">
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{visible}</ReactMarkdown>
+        </div>
+      ) : (
+        <p className="transcript-content">{visible}</p>
+      )}
+      {isLong && (
+        <button
+          className="transcript-clamp-toggle"
+          onClick={() => setShowAll((value) => !value)}
+        >
+          {showAll ? "Show less" : "Show all"}
+        </button>
+      )}
     </>
   );
 }

@@ -253,6 +253,49 @@ const fixture: SessionTranscript = {
 };
 
 describe("TranscriptView", () => {
+  test("renders user and assistant Markdown while keeping reasoning plain", () => {
+    const markdownTranscript: SessionTranscript = {
+      ...fixture,
+      entries: [
+        entry({
+          id: "user-markdown",
+          kind: "user",
+          content: "## Request\n\n- **First** item\n- Second item",
+        }),
+        entry({
+          id: "assistant-markdown",
+          kind: "assistant",
+          content:
+            "[Details](https://example.com) and `code`\n\n```ts\nconst ok = true;\n```",
+        }),
+        entry({
+          id: "reasoning-plain",
+          kind: "reasoning",
+          content: "**internal note**",
+        }),
+      ],
+    };
+    const { container } = render(
+      <TranscriptView transcript={markdownTranscript} />,
+    );
+    expect(screen.getByRole("heading", { name: "Request" })).toBeVisible();
+    expect(
+      container.querySelectorAll(".transcript-message-user li"),
+    ).toHaveLength(2);
+    expect(screen.getByText("First", { selector: "strong" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Details" })).toHaveAttribute(
+      "href",
+      "https://example.com",
+    );
+    expect(
+      container.querySelector(".transcript-message-assistant pre code"),
+    ).toHaveTextContent("const ok = true;");
+    expandGroups();
+    expect(
+      container.querySelector(".transcript-thinking .transcript-content"),
+    ).toHaveTextContent("**internal note**");
+  });
+
   test("renders turn-grouped messages with a tool cluster", () => {
     render(<TranscriptView transcript={fixture} />);
     expect(screen.getByText("Add a logout button to settings")).toBeVisible();
