@@ -45,6 +45,36 @@ describe("pricing lookup", () => {
     expect(findPricing("claude-sonnet-5-5", "2026-09-26")).toBeUndefined();
   });
 
+  it.each([
+    ["claude-haiku-5-5", "2026-10-07", 0.1, 0.5, 0.01, 0.125],
+    ["claude-fable-5-2", "2026-11-09", 8, 40, 0.2, 10],
+    ["gpt-6.1-terra", "2026-10-26", 1, 5, 0.05, 1.25],
+    ["gpt-6.2-sol", "2026-11-17", 2, 10, 0.1, 2.5],
+    ["gpt-6.2-astra", "2026-11-17", 8, 40, 0.4, 10],
+    ["gpt-6.3-astra", "2026-12-11", 8, 40, 0.4, 10],
+  ])(
+    "prices newly released %s from %s",
+    (
+      model,
+      effectiveFrom,
+      inputPerMTok,
+      outputPerMTok,
+      cacheReadPerMTok,
+      cacheWritePerMTok,
+    ) => {
+      expect(findPricing(model, effectiveFrom)).toMatchObject({
+        inputPerMTok,
+        outputPerMTok,
+        cacheReadPerMTok,
+        cacheWritePerMTok,
+        effectiveFrom,
+      });
+      const previousDay = new Date(`${effectiveFrom}T00:00:00Z`);
+      previousDay.setUTCDate(previousDay.getUTCDate() - 1);
+      expect(findPricing(model, previousDay.toISOString())).toBeUndefined();
+    },
+  );
+
   it("prices the GPT-6 family at its launch rates", () => {
     expect(findPricing("gpt-6-astra", "2026-09-26")).toMatchObject({
       inputPerMTok: 10,
