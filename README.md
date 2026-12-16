@@ -110,6 +110,7 @@ The Overview includes attention sessions — Awaiting input, Failed, and Interru
 Costs are **API-equivalent estimates**; subscription plans don't bill per token.
 
 - Tokens are priced against a checked-in table of public per-token rates with effective dates and source URLs. Pi sessions instead carry the provider's own recorded cost, shown as **Reported**.
+- Estimates use standard short-context rates. Claude Haiku 5.5 uses its up-to-100K-prompt rates; longer prompts cost more, but request-level prompt length is not stored.
 - A model with no pricing entry shows **Unavailable** rather than a partial dollar figure.
 
 Subagent rollups:

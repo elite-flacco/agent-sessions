@@ -23,11 +23,21 @@ const OPENAI_SOURCE = "https://developers.openai.com/api/docs/pricing";
 const ZAI_SOURCE = "https://docs.z.ai/guides/overview/pricing";
 
 // Anthropic cache rates: 5-minute writes 1.25x input (the Claude Code
-// default TTL); reads 0.1x input, except 0.05x on claude-opus-5-5 and claude-sonnet-5-5. OpenAI
+// default TTL); reads 0.1x input, except 0.025x on claude-fable-5-2
+// and 0.05x on claude-opus-5-5 and claude-sonnet-5-5. OpenAI
 // publishes an explicit cache-write rate for the gpt-5.6 and gpt-6 families
 // (1.25x input); gpt-5.5 and earlier, like Z.ai, list no cache-write
 // premium, so writes price as ordinary input there.
 export const PRICING_TABLE: PricingEntry[] = [
+  {
+    model: "claude-fable-5-2",
+    inputPerMTok: 8,
+    outputPerMTok: 40,
+    cacheReadPerMTok: 0.2,
+    cacheWritePerMTok: 10,
+    effectiveFrom: "2026-11-09",
+    source: "https://platform.claude.com/docs/en/models/fable-5-2/overview",
+  },
   {
     model: "claude-fable-5",
     inputPerMTok: 10,
@@ -120,6 +130,54 @@ export const PRICING_TABLE: PricingEntry[] = [
     cacheWritePerMTok: 1.25,
     effectiveFrom: "2025-10-01",
     source: ANTHROPIC_SOURCE,
+  },
+  // Haiku 5.5 has higher per-request rates above 100K prompt tokens. Stored
+  // session usage lacks request-level prompt lengths, so use its <=100K rates.
+  {
+    model: "claude-haiku-5-5",
+    inputPerMTok: 0.1,
+    outputPerMTok: 0.5,
+    cacheReadPerMTok: 0.01,
+    cacheWritePerMTok: 0.125,
+    effectiveFrom: "2026-10-07",
+    source: "https://platform.claude.com/docs/en/models/haiku-5-5/overview",
+  },
+  // Standard short-context (<=272K input) and 30-minute cache-write rates.
+  {
+    model: "gpt-6.3-astra",
+    inputPerMTok: 8,
+    outputPerMTok: 40,
+    cacheReadPerMTok: 0.4,
+    cacheWritePerMTok: 10,
+    effectiveFrom: "2026-12-11",
+    source: "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+  },
+  {
+    model: "gpt-6.2-astra",
+    inputPerMTok: 8,
+    outputPerMTok: 40,
+    cacheReadPerMTok: 0.4,
+    cacheWritePerMTok: 10,
+    effectiveFrom: "2026-11-17",
+    source: "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
+  },
+  {
+    model: "gpt-6.2-sol",
+    inputPerMTok: 2,
+    outputPerMTok: 10,
+    cacheReadPerMTok: 0.1,
+    cacheWritePerMTok: 2.5,
+    effectiveFrom: "2026-11-17",
+    source: "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+  },
+  {
+    model: "gpt-6.1-terra",
+    inputPerMTok: 1,
+    outputPerMTok: 5,
+    cacheReadPerMTok: 0.05,
+    cacheWritePerMTok: 1.25,
+    effectiveFrom: "2026-10-26",
+    source: "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
   },
   {
     model: "gpt-6-astra",
