@@ -114,6 +114,7 @@ export function TrajectoryRibbon({
             <button
               type="button"
               className="trajectory-burst"
+              // eslint-disable-next-line frontend-rules/no-static-inline-style -- Burst width depends on its share of the session duration.
               style={{
                 flexGrow: Math.max(
                   MIN_BURST_GROW,
@@ -129,6 +130,7 @@ export function TrajectoryRibbon({
                 <span
                   key={wait.startMs}
                   className="trajectory-wait"
+                  // eslint-disable-next-line frontend-rules/no-static-inline-style -- Wait position and width depend on the recorded timestamps.
                   style={{
                     left: `${timeOffset(burst, wait.startMs) * 100}%`,
                     width: `${(timeOffset(burst, wait.endMs) - timeOffset(burst, wait.startMs)) * 100}%`,
@@ -141,6 +143,7 @@ export function TrajectoryRibbon({
                   key={point.id}
                   className="trajectory-tick"
                   data-kind={point.kind}
+                  // eslint-disable-next-line frontend-rules/no-static-inline-style -- Tick position depends on the event timestamp.
                   style={{ left: `${pointOffset(burst, point) * 100}%` }}
                   title={point.label}
                 />

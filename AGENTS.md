@@ -1,8 +1,10 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# Next.js version
+## This is NOT the Next.js you know
 
-This project may use Next.js APIs and conventions newer than your training data. Before changing Next.js code, read the relevant guide in `node_modules/next/dist/docs/` and follow its deprecation notices.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
 
@@ -57,3 +59,11 @@ The detailed per-area rulebooks live in `docs/agents/`. Read the matching refere
 - When a plan is warranted, its final task must review `README.md` for user-facing changes and `AGENTS.md`, `CLAUDE.md`, and the matching `docs/agents/` reference for architecture or convention changes.
 - Do not weaken the Definition of Done to fit a task.
 - After code changes, run `npm run verify`. If unrelated existing files make the format check fail, run targeted checks for changed files and report the exact pre-existing failure.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

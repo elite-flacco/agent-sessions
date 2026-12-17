@@ -357,9 +357,7 @@ function SessionLength({
             className="hist-row"
             title={`${bucket.count} sessions`}
           >
-            <span className="text-muted-foreground text-xs">
-              {bucket.label}
-            </span>
+            <span className="text-muted-foreground">{bucket.label}</span>
             <Meter value={bucket.count} max={maxBucket} />
             <span className="mono">{bucket.count}</span>
           </div>

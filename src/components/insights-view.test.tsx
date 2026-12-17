@@ -89,10 +89,9 @@ describe("InsightSparkline", () => {
     );
     const slots = container.querySelectorAll(".spark-slot");
     expect(slots).toHaveLength(3);
-    // The max value (10) fills its slot to 100% height.
-    expect(
-      container.querySelector('.spark-slot i[style*="height: 100%"]'),
-    ).not.toBeNull();
+    expect(slots[0].querySelector("i")).toHaveClass("h-0");
+    expect(slots[1].querySelector("i")).toHaveClass("h-5/10");
+    expect(slots[2].querySelector("i")).toHaveClass("h-full");
   });
 
   test("renders nothing when every value is null or empty", () => {

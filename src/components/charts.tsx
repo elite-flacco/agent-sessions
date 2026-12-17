@@ -1,10 +1,33 @@
 import { level } from "@/lib/format";
 
-// Horizontal bar. `className` carries any modifier classes (e.g.
-// `capability-meter is-skill`) and `title` the hover detail, since the meter
-// span is the tooltip anchor at several call sites. The fill width is derived
-// inline from `level()` (0, or 10–100%); the track, color, and shape come from
-// the `.meter` / `.meter i` rules in globals.css.
+// Keep complete utility names so Tailwind generates every step of level().
+const meterWidths = [
+  "w-0",
+  "w-1/10",
+  "w-2/10",
+  "w-3/10",
+  "w-4/10",
+  "w-5/10",
+  "w-6/10",
+  "w-7/10",
+  "w-8/10",
+  "w-9/10",
+  "w-full",
+];
+const sparkHeights = [
+  "h-0",
+  "h-1/10",
+  "h-2/10",
+  "h-3/10",
+  "h-4/10",
+  "h-5/10",
+  "h-6/10",
+  "h-7/10",
+  "h-8/10",
+  "h-9/10",
+  "h-full",
+];
+
 export function Meter({
   value,
   max,
@@ -22,16 +45,11 @@ export function Meter({
       aria-hidden
       title={title}
     >
-      <i style={{ width: `${level(value, max) * 10}%` }} />
+      <i className={meterWidths[level(value, max)]} />
     </span>
   );
 }
 
-// Column of bars scaled to the largest present value. `slotTitle` supplies the
-// per-column hover text where a call site wants it. Renders nothing when every
-// value is null so callers can drop the wrapper. Fill heights are derived inline
-// from `level()`; track, color, and shape come from `.spark` / `.spark-slot` /
-// `.spark-slot i` in globals.css.
 export function Sparkline({
   values,
   label,
@@ -55,7 +73,7 @@ export function Sparkline({
     >
       {values.map((value, index) => (
         <span className="spark-slot" key={index} title={slotTitle?.(index)}>
-          <i style={{ height: `${level(value ?? 0, max) * 10}%` }} />
+          <i className={sparkHeights[level(value ?? 0, max)]} />
         </span>
       ))}
     </span>
