@@ -2265,7 +2265,13 @@ describe("provider adapters", () => {
     ]);
   });
 
-  it("returns a structured parse error for an empty or malformed source", async () => {
+  it("treats a zero-byte source as an empty session", async () => {
+    const result = await parse(claudeAdapter, []);
+    expect(result.sessions).toEqual([]);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("returns a structured parse error for a malformed source", async () => {
     const result = await parse(codexAdapter, [], true);
     expect(result.sessions).toEqual([]);
     expect(result.errors[0]).toMatchObject({

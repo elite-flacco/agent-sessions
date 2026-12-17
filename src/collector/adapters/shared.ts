@@ -157,12 +157,12 @@ export async function parseJsonl(
   strategy: JsonlStrategy,
 ): Promise<ParseResult> {
   try {
-    const rows = parseLines(await fs.readFile(filePath, "utf8")).flatMap(
-      (value) => {
-        const row = record(value);
-        return row ? [row] : [];
-      },
-    );
+    const content = await fs.readFile(filePath, "utf8");
+    if (!content.length) return { sessions: [], errors: [] };
+    const rows = parseLines(content).flatMap((value) => {
+      const row = record(value);
+      return row ? [row] : [];
+    });
     if (!rows.length) {
       return {
         sessions: [],
