@@ -24,7 +24,7 @@ const ZAI_SOURCE = "https://docs.z.ai/guides/overview/pricing";
 
 // Anthropic cache rates: 5-minute writes 1.25x input (the Claude Code
 // default TTL); reads 0.1x input, except 0.025x on claude-fable-5-2
-// and 0.05x on claude-opus-5-5 and claude-sonnet-5-5. OpenAI
+// and 0.05x on Claude Opus and Sonnet 5.5 and 5.6. OpenAI
 // publishes an explicit cache-write rate for the gpt-5.6 and gpt-6 families
 // (1.25x input); gpt-5.5 and earlier, like Z.ai, list no cache-write
 // premium, so writes price as ordinary input there.
@@ -46,6 +46,15 @@ export const PRICING_TABLE: PricingEntry[] = [
     cacheWritePerMTok: 12.5,
     effectiveFrom: "2026-06-01",
     source: ANTHROPIC_SOURCE,
+  },
+  {
+    model: "claude-opus-5-6",
+    inputPerMTok: 4,
+    outputPerMTok: 20,
+    cacheReadPerMTok: 0.2,
+    cacheWritePerMTok: 5,
+    effectiveFrom: "2026-12-21",
+    source: "https://platform.claude.com/docs/en/models/opus-5-6/overview",
   },
   {
     model: "claude-opus-5-5",
@@ -91,6 +100,15 @@ export const PRICING_TABLE: PricingEntry[] = [
     cacheWritePerMTok: 6.25,
     effectiveFrom: "2025-11-01",
     source: ANTHROPIC_SOURCE,
+  },
+  {
+    model: "claude-sonnet-5-6",
+    inputPerMTok: 2,
+    outputPerMTok: 10,
+    cacheReadPerMTok: 0.1,
+    cacheWritePerMTok: 2.5,
+    effectiveFrom: "2026-12-21",
+    source: "https://platform.claude.com/docs/en/models/sonnet-5-6/overview",
   },
   // The introductory $2/$10 rate was made permanent on 2026-08-10; the
   // planned 2026-09-01 increase to $3/$15 was cancelled and never billed.
