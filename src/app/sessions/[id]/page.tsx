@@ -7,6 +7,7 @@ import {
   getSession,
   getSessionChildren,
   getSessionParent,
+  getSessionSkillUsage,
   getSessionsCostUsd,
   getSessionUsage,
 } from "@/lib/queries";
@@ -56,6 +57,7 @@ export default async function SessionPage({ params }: SessionPageProps) {
         subagents={subagents}
         usage={getSessionUsage(session.id)}
         transcript={transcript}
+        skills={getSessionSkillUsage(session.id)}
       />
     </main>
   );

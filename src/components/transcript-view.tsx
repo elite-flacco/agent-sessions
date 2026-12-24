@@ -17,7 +17,8 @@ import { flushSync } from "react-dom";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { countLabel } from "@/lib/format";
+import { absoluteTime, countLabel } from "@/lib/format";
+import type { SessionSkillUsage } from "@/lib/queries";
 import {
   isDelegationCall,
   markerKind,
@@ -69,7 +70,7 @@ function scrollToTurn(id: string, animate: boolean): void {
   scrollWindowTo(top - TURN_SCROLL_OFFSET, animate);
 }
 
-const EMPTY_NOUN: Record<KindFilter, string> = {
+const EMPTY_NOUN: Record<EntryFilter, string> = {
   all: "readable",
   conversation: "conversation",
   tools: "tool",
@@ -211,9 +212,10 @@ export function toolPreview(entry: TranscriptEntry): string {
   return truncatePreview(entry.input);
 }
 
-type KindFilter = "all" | "conversation" | "tools" | "errors";
+type EntryFilter = "all" | "conversation" | "tools" | "errors";
+type KindFilter = EntryFilter | "skills";
 
-function matchesFilter(entry: TranscriptEntry, filter: KindFilter): boolean {
+function matchesFilter(entry: TranscriptEntry, filter: EntryFilter): boolean {
   if (filter === "conversation")
     return (
       entry.kind === "user" ||
@@ -228,7 +230,7 @@ function matchesFilter(entry: TranscriptEntry, filter: KindFilter): boolean {
 
 /** Filters that list entries flat rather than as chat-style turns. */
 function isFlatFilter(filter: KindFilter): boolean {
-  return filter === "tools" || filter === "errors";
+  return filter === "tools" || filter === "skills" || filter === "errors";
 }
 
 function shortTime(value: string): string {
@@ -248,20 +250,22 @@ function fullTime(value: string): string {
 
 export function TranscriptView({
   transcript,
+  skills = [],
 }: {
   transcript: SessionTranscript;
+  skills?: SessionSkillUsage[];
 }) {
-  const [filter, setFilter] = useState<KindFilter>("all");
+  const [filter, setFilter] = useState<KindFilter>(() =>
+    transcript.entries.length || !skills.length ? "all" : "skills",
+  );
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
 
-  const filtered = useMemo(
-    () =>
-      filter === "all"
-        ? transcript.entries
-        : transcript.entries.filter((entry) => matchesFilter(entry, filter)),
-    [transcript.entries, filter],
-  );
+  const filtered = useMemo(() => {
+    if (filter === "skills") return [];
+    if (filter === "all") return transcript.entries;
+    return transcript.entries.filter((entry) => matchesFilter(entry, filter));
+  }, [transcript.entries, filter]);
   const turns = useMemo(() => buildTurns(filtered), [filtered]);
   // The ribbon reads turns; the log and the outline read sections, so an
   // unattended run still gets a spine to navigate by.
@@ -351,6 +355,7 @@ export function TranscriptView({
               ["all", "All"],
               ["conversation", "Conversation"],
               ["tools", "Tools"],
+              ["skills", "Skills"],
               ["errors", "Errors"],
             ] as const
           ).map(([value, label]) => (
@@ -384,7 +389,9 @@ export function TranscriptView({
         }
       >
         <div className="transcript-list">
-          {flat ? (
+          {filter === "skills" ? (
+            <SkillUsageRows skills={skills} />
+          ) : flat ? (
             <FlatToolRows entries={filtered} />
           ) : (
             <TranscriptTurns
@@ -395,7 +402,7 @@ export function TranscriptView({
               showHeaders={summaries.length > 1}
             />
           )}
-          {filtered.length === 0 && (
+          {filter !== "skills" && filtered.length === 0 && (
             <p className="overview-empty">
               No {EMPTY_NOUN[filter]} entries in this transcript.
             </p>
@@ -410,6 +417,27 @@ export function TranscriptView({
         )}
       </div>
     </>
+  );
+}
+
+function SkillUsageRows({ skills }: { skills: SessionSkillUsage[] }) {
+  if (skills.length === 0)
+    return (
+      <p className="overview-empty">No skill usage observed in this session.</p>
+    );
+
+  return (
+    <ul className="transcript-tool-rows transcript-tool-rows-flat">
+      {skills.map(({ id, name, occurredAt }) => (
+        <li
+          key={id}
+          className="transcript-tool-row flex flex-wrap items-baseline gap-x-4 gap-y-1 px-3 py-2"
+        >
+          <span className="wrap-anywhere text-sm font-medium">{name}</span>
+          <time dateTime={occurredAt}>{absoluteTime(occurredAt)}</time>
+        </li>
+      ))}
+    </ul>
   );
 }
 

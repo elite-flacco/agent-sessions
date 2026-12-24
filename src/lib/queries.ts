@@ -69,6 +69,12 @@ export interface SessionEventRow {
   occurredAt: string;
 }
 
+export interface SessionSkillUsage {
+  id: number;
+  name: string;
+  occurredAt: string;
+}
+
 export interface SessionFilters {
   q?: string;
   provider?: string;
@@ -351,6 +357,17 @@ export function getSessionEvents(sessionId: number): SessionEventRow[] {
       "SELECT id, kind, title, detail, occurred_at occurredAt FROM activity_events WHERE session_id = ? ORDER BY occurred_at DESC LIMIT 40",
     )
     .all(sessionId) as SessionEventRow[];
+}
+
+export function getSessionSkillUsage(sessionId: number): SessionSkillUsage[] {
+  return sqlite
+    .prepare(
+      `SELECT id, capability_name name, occurred_at occurredAt
+       FROM session_capability_usage
+       WHERE session_id = ? AND kind = 'skill'
+       ORDER BY occurred_at, id`,
+    )
+    .all(sessionId) as SessionSkillUsage[];
 }
 
 export function getSession(sessionId: number): SessionDetail | null {

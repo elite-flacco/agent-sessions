@@ -13,6 +13,7 @@ import { childSessionsNoun, costSourceLabels } from "@/lib/labels";
 import type {
   SessionDetail,
   SessionListItem,
+  SessionSkillUsage,
   SessionUsageDetail,
 } from "@/lib/queries";
 import { trajectoryTiming } from "@/lib/trajectory";
@@ -27,6 +28,7 @@ interface SessionDetailViewProps {
   subagents: SessionListItem[];
   usage: SessionUsageDetail;
   transcript: SessionTranscript;
+  skills: SessionSkillUsage[];
 }
 
 function endedLabel(session: SessionDetail): string | null {
@@ -70,6 +72,7 @@ export function SessionDetailView({
   subagents,
   usage,
   transcript,
+  skills,
 }: SessionDetailViewProps) {
   // Start→end wall clock badly overstates the work on any session that stalled
   // or was resumed, so lead with the time the agent was actually stepping and
@@ -224,8 +227,8 @@ export function SessionDetailView({
           </span>
         </header>
 
-        {transcript.entries.length ? (
-          <TranscriptView transcript={transcript} />
+        {transcript.entries.length || skills.length ? (
+          <TranscriptView transcript={transcript} skills={skills} />
         ) : (
           <div className="empty-state card">
             <Command size={24} />

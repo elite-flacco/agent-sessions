@@ -366,6 +366,31 @@ describe("TranscriptView", () => {
     expect(screen.getByText(/No conversation entries/)).toBeVisible();
   });
 
+  test("skills shows observed invocations separately from transcript tools", () => {
+    const occurredAt = "2026-01-01T12:00:00.000Z";
+    const { rerender } = render(
+      <TranscriptView
+        transcript={fixture}
+        skills={[
+          { id: 1, name: "frontend-rules", occurredAt },
+          { id: 2, name: "frontend-rules", occurredAt },
+        ]}
+      />,
+    );
+    const skills = screen.getByRole("button", { name: "Skills" });
+    fireEvent.click(skills);
+    expect(skills).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByText("frontend-rules")).toHaveLength(2);
+    expect(screen.queryByText("Bash")).not.toBeInTheDocument();
+
+    rerender(<TranscriptView transcript={fixture} />);
+    expect(
+      screen.getByText("No skill usage observed in this session."),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Tools" }));
+    expect(screen.getByText("Bash")).toBeVisible();
+  });
+
   test("renders thinking blocks collapsed with a one-line preview", () => {
     render(<TranscriptView transcript={fixture} />);
     expandGroups();
