@@ -11,9 +11,7 @@
  * typescript-eslint). ESLint keeps only the last `no-restricted-syntax` setting,
  * so pass any existing entries through `extraRestrictedSyntax`.
  *
- * The button pairing
- * check only sees single string className values; check-frontend-rules.mjs also
- * checks cn()/clsx() calls and the TypeScript rule.
+ * The button pairing check only sees single string className values.
  */
 
 import {
@@ -87,7 +85,7 @@ function syntaxEntries() {
 
 const selectors = syntaxEntries();
 
-export function restrictedSyntax(options = {}) {
+function restrictedSyntax(options = {}) {
   const levels = ruleSettings(options);
   return selectors
     .filter(({ id }) => levels[id] === "error")
@@ -248,7 +246,6 @@ const frontendPlugin = {
   },
 };
 
-// Existing flat configs can also register these two checks separately.
 function pluginConfig(files, id, level) {
   return {
     name: id,
@@ -258,15 +255,15 @@ function pluginConfig(files, id, level) {
   };
 }
 
-export function inlineStyleChecks(files, level = "error") {
+function inlineStyleChecks(files, level = "error") {
   return pluginConfig(files, STYLE_RULE.eslintId, level);
 }
 
-export function radiusWarnings(files, level = RADIUS_RULE.severity) {
+function radiusWarnings(files, level = RADIUS_RULE.severity) {
   return pluginConfig(files, "frontend-rules/radius", level);
 }
 
-export function pluginChecks(files, options = {}) {
+function pluginChecks(files, options = {}) {
   const levels = ruleSettings(options);
   return [
     inlineStyleChecks(files, levels[STYLE_RULE.id]),

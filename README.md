@@ -171,4 +171,4 @@ The page shows only safe fields: capability name and type, enabled or installed 
 - `npm run collect:watch` — import once and watch existing sources for changes
 - `npm run db:generate` — generate a versioned migration after schema changes
 - `npm run db:migrate` — apply pending database migrations (a fresh install never needs this)
-- `npm run verify` — lint, typecheck, formatting, tests, and production build
+- `npm run verify` — lint, typecheck, unused-code check, formatting, tests, and production build

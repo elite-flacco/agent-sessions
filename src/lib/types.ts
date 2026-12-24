@@ -1,25 +1,21 @@
 export const agentProviders = ["codex", "claude", "zcode", "pi"] as const;
 export type AgentProvider = (typeof agentProviders)[number];
 
-export const sessionStatuses = [
-  "running",
-  "completed",
-  "needs_attention",
-  "failed",
-  "interrupted",
-  "incomplete",
-  "unknown",
-] as const;
-export type SessionStatus = (typeof sessionStatuses)[number];
+export type SessionStatus =
+  | "running"
+  | "completed"
+  | "needs_attention"
+  | "failed"
+  | "interrupted"
+  | "incomplete"
+  | "unknown";
 
-export const statusReasons = [
-  "usage_limit",
-  "insufficient_balance",
-  "network_error",
-  "model_error",
-  "execution_error",
-] as const;
-export type StatusReason = (typeof statusReasons)[number];
+export type StatusReason =
+  | "usage_limit"
+  | "insufficient_balance"
+  | "network_error"
+  | "model_error"
+  | "execution_error";
 
 /** A resolved terminal outcome derived from a source, before staleness. */
 export interface TerminalStatus {
@@ -49,7 +45,7 @@ export interface ModelUsage {
   reportedCostUsd?: number;
 }
 
-export type CapabilityUsageKind = "skill" | "mcp";
+type CapabilityUsageKind = "skill" | "mcp";
 
 export interface ObservedCapabilityPlugin {
   id: string;
@@ -77,8 +73,7 @@ export interface AdapterParseContext {
   capabilities?: CapabilityLookup;
 }
 
-export const costSources = ["reported", "estimated", "unavailable"] as const;
-export type CostSource = (typeof costSources)[number];
+export type CostSource = "reported" | "estimated" | "unavailable";
 
 // "thread" marks a child the agent itself spun up as a fresh conversation
 // (Codex create_thread delegation); "subagent" stays a spawned sub-agent run.
@@ -117,7 +112,7 @@ export interface NormalizedSession {
   events: ActivityEvent[];
 }
 
-export interface SyncError {
+interface SyncError {
   provider: AgentProvider;
   sourcePath: string;
   code: "read_error" | "parse_error" | "unsupported";

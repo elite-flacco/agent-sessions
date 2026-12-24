@@ -88,7 +88,7 @@ export function accumulateUsage(
   map.set(model, entry);
 }
 
-export function dominantModel(usage: ModelUsage[]): string | undefined {
+function dominantModel(usage: ModelUsage[]): string | undefined {
   const total = (u: ModelUsage) =>
     u.inputTokens + u.outputTokens + u.cacheReadTokens + u.cacheWriteTokens;
   return [...usage].sort((a, b) => total(b) - total(a))[0]?.model;

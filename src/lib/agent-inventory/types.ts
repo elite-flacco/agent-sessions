@@ -4,7 +4,7 @@ export type InventoryScope = { kind: "global" };
 export type CapabilityKind = "plugin" | "skill" | "mcp";
 export type CapabilityStatus =
   "enabled" | "disabled" | "installed" | "unavailable";
-export type CapabilityPackaging = "standalone" | "plugin" | "built_in";
+type CapabilityPackaging = "standalone" | "plugin" | "built_in";
 export type CapabilityOrigin =
   "personal" | "skills_sh" | "marketplace" | "built_in" | "unknown";
 
@@ -33,7 +33,7 @@ export interface AgentCapability {
 export type ScheduledTaskStatus =
   "active" | "paused" | "disabled" | "completed" | "unknown";
 
-export type ScheduledTaskInstructionFormat =
+type ScheduledTaskInstructionFormat =
   "toml_prompt" | "skill_md" | "script" | "prompt";
 
 /**
@@ -102,7 +102,7 @@ export interface AgentInventory {
   warnings: InventoryWarning[];
 }
 
-export type ComparisonAssessmentLevel = "fix" | "review" | "context";
+type ComparisonAssessmentLevel = "fix" | "review" | "context";
 
 export type ComparisonAssessmentReason =
   | "unavailable"

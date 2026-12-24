@@ -6,7 +6,7 @@ import type {
 import { firstParam } from "@/lib/queries";
 import { agentProviders, type AgentProvider } from "@/lib/types";
 
-export type AgentSetupViewMode = "inventory" | "compare" | "tasks";
+type AgentSetupViewMode = "inventory" | "compare" | "tasks";
 export type AgentSetupKind = CapabilityKind | "instruction";
 
 export interface AgentSetupFilters {

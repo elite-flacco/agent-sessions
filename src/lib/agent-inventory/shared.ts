@@ -19,7 +19,7 @@ import type {
   InventoryWarning,
 } from "./types";
 
-export interface SkillLockEntry {
+interface SkillLockEntry {
   source?: string;
   sourceType?: string;
   sourceUrl?: string;
@@ -132,7 +132,7 @@ export async function readJsonSource(
  * away, so a CRLF checkout or a stray trailing newline never reads as
  * cross-provider drift. Raw content is preserved separately for display.
  */
-export function contentFingerprint(content: string): string {
+function contentFingerprint(content: string): string {
   const normalized = content
     .replace(/\r\n?/g, "\n")
     .split("\n")

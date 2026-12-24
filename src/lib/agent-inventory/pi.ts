@@ -21,7 +21,7 @@ interface PiOptions {
  * Pi has no scheduled-task concept today. Returns an empty list so the
  * provider still renders an empty card in the Scheduled tasks tab.
  */
-export async function discoverPiScheduledTasks(): Promise<ScheduledTask[]> {
+async function discoverPiScheduledTasks(): Promise<ScheduledTask[]> {
   return [];
 }
 

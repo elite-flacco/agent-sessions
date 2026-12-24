@@ -52,7 +52,7 @@ function stamps(entries: TranscriptEntry[]): Stamp[] {
  * was a reply rather than a step of work. A user message that follows a tool
  * call or thought cut in mid-turn, so the time before it was still work.
  */
-export function isTurnEnd(previous: { kind: string }): boolean {
+function isTurnEnd(previous: { kind: string }): boolean {
   return previous.kind === "assistant";
 }
 
@@ -136,7 +136,7 @@ export interface RibbonPoint {
 }
 
 /** A span inside a burst where the agent had finished and awaited the user. */
-export interface RibbonWait {
+interface RibbonWait {
   startMs: number;
   endMs: number;
 }

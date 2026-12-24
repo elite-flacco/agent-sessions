@@ -302,4 +302,28 @@ describe("database migration baseline", () => {
     expect(adapterScanColumns).toEqual(currentAdapterScanColumns);
     expect(migrationCount).toBe(11);
   });
+
+  it("keeps one alreadyPresent predicate per generated migration", async () => {
+    const journal = JSON.parse(
+      await fs.readFile(
+        path.join(process.cwd(), "drizzle/meta/_journal.json"),
+        "utf8",
+      ),
+    ) as { entries: unknown[] };
+    const sqlFiles = (await fs.readdir(path.join(process.cwd(), "drizzle")))
+      .filter((name) => name.endsWith(".sql"))
+      .sort();
+    const source = await fs.readFile(
+      path.join(process.cwd(), "src/db/migrate.ts"),
+      "utf8",
+    );
+    const block = source.match(
+      /const alreadyPresent: \(\(\) => boolean\)\[\] = \[([\s\S]*?)\n  \];/,
+    );
+
+    expect(block).not.toBeNull();
+    const predicates = block?.[1].match(/^\s*\(\) =>/gm) ?? [];
+    expect(sqlFiles).toHaveLength(journal.entries.length);
+    expect(predicates).toHaveLength(journal.entries.length);
+  });
 });

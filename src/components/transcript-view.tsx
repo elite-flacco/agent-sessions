@@ -138,7 +138,7 @@ function isNarration(block: TranscriptBlock): boolean {
  * affordance for navigating them. The agent's messages are the spine it
  * already wrote; blocks before the first one ride along with it.
  */
-export function segmentTurns(turns: TranscriptTurn[]): TranscriptTurn[] {
+function segmentTurns(turns: TranscriptTurn[]): TranscriptTurn[] {
   // Only a lone turn is unnavigable; a conversation already has its spine.
   return turns.length === 1 ? segmentOne(turns[0]) : turns;
 }
