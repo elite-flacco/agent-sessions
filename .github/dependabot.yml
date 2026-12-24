@@ -8,6 +8,11 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    ignore:
+      # typescript-eslint supports typescript >=4.8.4 <6.1.0 only
+      # Remove this ignore once typescript-eslint supports TypeScript 7
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       react-core:
         patterns:
