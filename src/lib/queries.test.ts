@@ -239,6 +239,96 @@ describe("session queries", () => {
     }
   });
 
+  it("shows ancestors as running while a descendant is fresh", () => {
+    const now = new Date().toISOString();
+    const insert = sqlite.prepare(`INSERT INTO sessions
+      (external_id, provider, parent_external_id, title, status, status_reason, started_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+    const parentId = Number(
+      insert.run(
+        "active-root",
+        "claude",
+        null,
+        "Active tree root",
+        "failed",
+        "execution_error",
+        now,
+        now,
+      ).lastInsertRowid,
+    );
+    const childId = Number(
+      insert.run(
+        "active-child",
+        "claude",
+        "active-root",
+        "Active tree child",
+        "completed",
+        null,
+        now,
+        now,
+      ).lastInsertRowid,
+    );
+    insert.run(
+      "active-leaf",
+      "claude",
+      "active-child",
+      "Running worker",
+      "running",
+      null,
+      now,
+      now,
+    );
+    insert.run(
+      "active-child",
+      "codex",
+      null,
+      "Unrelated session",
+      "completed",
+      null,
+      now,
+      now,
+    );
+
+    try {
+      const filter = { q: "Active tree" };
+      const parent = queries.getSessions({ ...filter, status: "running" })[0];
+      expect(parent).toMatchObject({
+        id: parentId,
+        status: "running",
+        statusReason: null,
+        children: [{ id: childId, status: "running" }],
+      });
+      expect(queries.getSessions({ ...filter, status: "attention" })).toEqual(
+        [],
+      );
+      expect(queries.getSessions({ q: "Unrelated session" })[0].status).toBe(
+        "completed",
+      );
+
+      const detail = queries.getSession(parentId)!;
+      expect(detail.status).toBe("running");
+      expect(queries.getSessionChildren(detail)[0].status).toBe("running");
+      expect(
+        queries.getSessionParent(queries.getSession(childId)!)?.status,
+      ).toBe("running");
+
+      sqlite
+        .prepare(
+          "UPDATE sessions SET updated_at = ? WHERE external_id = 'active-leaf'",
+        )
+        .run(new Date(Date.now() - 11 * 60_000).toISOString());
+      expect(queries.getSessions({ ...filter, status: "running" })).toEqual([]);
+      expect(queries.getSession(parentId)).toMatchObject({
+        status: "failed",
+        statusReason: "execution_error",
+      });
+    } finally {
+      sqlite
+        .prepare("DELETE FROM sessions WHERE external_id LIKE 'active-%'")
+        .run();
+    }
+  });
+
   it("groups and filters sessions by canonical model", () => {
     const now = new Date().toISOString();
     const insert = sqlite.prepare(`INSERT INTO sessions

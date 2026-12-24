@@ -103,6 +103,20 @@ const STALE_RUNNING_MS = 10 * 60 * 1000;
 const statusExpression = (column: string, updatedColumn: string) =>
   `CASE WHEN ${column} = 'running' AND ${updatedColumn} < ? THEN 'incomplete' ELSE ${column} END`;
 
+// Walk upward from fresh running sessions before applying any display filters.
+const runningSessionTree = `WITH RECURSIVE running_sessions(id, provider, parentExternalId) AS (
+  SELECT id, provider, parent_external_id FROM sessions
+  WHERE status = 'running' AND updated_at >= ?
+  UNION
+  SELECT parent.id, parent.provider, parent.parent_external_id
+  FROM sessions parent JOIN running_sessions child
+    ON parent.provider = child.provider AND parent.external_id = child.parentExternalId
+)`;
+
+const isRunningInTree = "id IN (SELECT id FROM running_sessions)";
+const treeStatus = `CASE WHEN ${isRunningInTree} THEN 'running' WHEN status = 'running' THEN 'incomplete' ELSE status END`;
+const treeStatusReason = `CASE WHEN ${isRunningInTree} THEN NULL ELSE status_reason END`;
+
 function staleCutoff(): string {
   return new Date(Date.now() - STALE_RUNNING_MS).toISOString();
 }
@@ -177,7 +191,6 @@ function getSessionsMatchingFilters(
   limit: number | null,
   includeSubtreeCosts = true,
 ): SessionTreeItem[] {
-  const status = statusExpression("status", "updated_at");
   const clauses: string[] = [];
   const params: unknown[] = [];
   if (filters.q) {
@@ -196,14 +209,14 @@ function getSessionsMatchingFilters(
     params.push(filters.provider);
   }
   if (filters.status && filters.status !== "all") {
-    // "attention" is a pseudo-status matching every session that failed:
-    // it must stay in sync with the overview failure count and lists.
+    // "attention" is a pseudo-status matching the statuses that need attention.
     if (filters.status === "attention") {
-      clauses.push(`${status} IN ('interrupted', 'needs_attention', 'failed')`);
-      params.push(staleCutoff());
+      clauses.push(
+        `${treeStatus} IN ('interrupted', 'needs_attention', 'failed')`,
+      );
     } else {
-      clauses.push(`${status} = ?`);
-      params.push(staleCutoff(), filters.status);
+      clauses.push(`${treeStatus} = ?`);
+      params.push(filters.status);
     }
   }
   if (filters.project && filters.project !== "all") {
@@ -256,9 +269,10 @@ function getSessionsMatchingFilters(
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const sessions = sqlite
     .prepare(
-      `SELECT id, external_id externalId, provider, parent_external_id parentExternalId,
+      `${runningSessionTree}
+      SELECT id, external_id externalId, provider, parent_external_id parentExternalId,
       session_kind sessionKind, agent_label agentLabel, agent_depth agentDepth,
-      title, summary, repository, cwd, branch, ${status} status, status_reason statusReason,
+      title, summary, repository, cwd, branch, ${treeStatus} status, ${treeStatusReason} statusReason,
     started_at startedAt, ended_at endedAt, updated_at updatedAt, input_tokens inputTokens, output_tokens outputTokens,
     cached_tokens cachedTokens, model, estimated_cost_usd estimatedCostUsd FROM sessions ${where} ORDER BY updated_at DESC${limit === null ? "" : " LIMIT ?"}`,
     )
@@ -371,14 +385,14 @@ export function getSessionSkillUsage(sessionId: number): SessionSkillUsage[] {
 }
 
 export function getSession(sessionId: number): SessionDetail | null {
-  const status = statusExpression("status", "updated_at");
   return (
     (sqlite
       .prepare(
-        `SELECT id, external_id externalId, source_path sourcePath, provider,
+        `${runningSessionTree}
+        SELECT id, external_id externalId, source_path sourcePath, provider,
         parent_external_id parentExternalId, session_kind sessionKind, agent_label agentLabel, agent_depth agentDepth,
         title, summary, repository, cwd, branch,
-        ${status} status, status_reason statusReason, started_at startedAt, ended_at endedAt, updated_at updatedAt, input_tokens inputTokens,
+        ${treeStatus} status, ${treeStatusReason} statusReason, started_at startedAt, ended_at endedAt, updated_at updatedAt, input_tokens inputTokens,
         output_tokens outputTokens, cached_tokens cachedTokens, model, estimated_cost_usd estimatedCostUsd,
         files_changed filesChanged, additions, deletions
         FROM sessions WHERE id = ?`,
@@ -388,12 +402,12 @@ export function getSession(sessionId: number): SessionDetail | null {
 }
 
 export function getSessionChildren(session: SessionDetail): SessionListItem[] {
-  const status = statusExpression("status", "updated_at");
   return sqlite
     .prepare(
-      `SELECT id, external_id externalId, provider, parent_external_id parentExternalId,
+      `${runningSessionTree}
+      SELECT id, external_id externalId, provider, parent_external_id parentExternalId,
        session_kind sessionKind, agent_label agentLabel, agent_depth agentDepth,
-       title, summary, repository, cwd, branch, ${status} status, status_reason statusReason,
+       title, summary, repository, cwd, branch, ${treeStatus} status, ${treeStatusReason} statusReason,
        started_at startedAt, ended_at endedAt, updated_at updatedAt, input_tokens inputTokens,
        output_tokens outputTokens, cached_tokens cachedTokens, model, estimated_cost_usd estimatedCostUsd
        FROM sessions WHERE provider = ? AND parent_external_id = ? ORDER BY started_at`,
@@ -409,13 +423,13 @@ export function getSessionParent(
   session: SessionDetail,
 ): SessionListItem | null {
   if (!session.parentExternalId) return null;
-  const status = statusExpression("status", "updated_at");
   return (
     (sqlite
       .prepare(
-        `SELECT id, external_id externalId, provider, parent_external_id parentExternalId,
+        `${runningSessionTree}
+        SELECT id, external_id externalId, provider, parent_external_id parentExternalId,
          session_kind sessionKind, agent_label agentLabel, agent_depth agentDepth,
-         title, summary, repository, cwd, branch, ${status} status, status_reason statusReason,
+         title, summary, repository, cwd, branch, ${treeStatus} status, ${treeStatusReason} statusReason,
          started_at startedAt, ended_at endedAt, updated_at updatedAt, input_tokens inputTokens,
          output_tokens outputTokens, cached_tokens cachedTokens, model, estimated_cost_usd estimatedCostUsd
          FROM sessions WHERE provider = ? AND external_id = ?`,

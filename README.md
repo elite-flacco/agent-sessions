@@ -103,6 +103,8 @@ Statuses come from provider lifecycle records, never guessed from inactivity alo
 | Awaiting input | An unresolved Zcode `AskUserQuestion`; the session is waiting on you.                                              |
 | Failed         | A genuine error, labeled with its reason — e.g. _Failed · Usage limit_, _Failed · Network error_.                  |
 
+The Sessions table and detail view also show a parent as Running while any of its subagents is running.
+
 The Overview includes attention sessions — Awaiting input, Failed, and Interrupted — from today and the two previous calendar days.
 
 ### Costs
