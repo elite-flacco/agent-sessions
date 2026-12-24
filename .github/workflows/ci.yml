@@ -10,6 +10,7 @@ on:
       - "**/.gitattributes"
       - "**/.editorconfig"
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
 
 jobs:
@@ -47,3 +48,14 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  auto-merge-dependabot:
+    needs: [verify]
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      !github.event.pull_request.draft
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/auto-merge-dependabot.yml
