@@ -14,7 +14,7 @@ export interface ZcodeSessionMetadata {
   timeUpdated?: number;
 }
 
-export interface ZcodeStoredPart {
+interface ZcodeStoredPart {
   id: string;
   timeCreated: number;
   data: unknown;
@@ -168,11 +168,6 @@ export function getZcodeSessionMetadataResult(
   } catch {
     return { ok: false };
   }
-}
-
-export function listZcodeSessionMetadata(): ZcodeSessionMetadata[] | undefined {
-  const result = listZcodeSessionMetadataResult();
-  return result.ok ? result.value : undefined;
 }
 
 export function listZcodeSessionMetadataResult(): ZcodeQueryResult<

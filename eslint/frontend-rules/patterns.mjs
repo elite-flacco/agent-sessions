@@ -1,6 +1,5 @@
 /**
- * Shared rule table for frontend-rules. Imported by check-frontend-rules.mjs
- * and eslint-config.mjs so both enforce the same patterns.
+ * Shared rule table for frontend-rules. Imported by eslint-config.mjs.
  *
  * Regex sources must not contain a literal "/" (ESLint selector regexes are
  * delimited by "/"), so use \x2F instead.
@@ -142,12 +141,6 @@ export function inStringSource(rule) {
   return `${boundaryLeft}${body}${boundaryRight}`;
 }
 
-/** Regex that matches one whole class token. */
-export function tokenRegex(rule) {
-  const body = rule.raw ?? `${PREFIX}(?:${rule.src})`;
-  return new RegExp(`^${body}!?$`);
-}
-
 export function wordSource(word) {
   return `${boundaryLeft}${word}${boundaryRight}`;
 }
@@ -159,7 +152,7 @@ export const SYNTAX_RULES = [
   REDUNDANT_BASE,
 ];
 
-export class UsageError extends Error {}
+class UsageError extends Error {}
 
 export function ruleSettings({ rules = {}, ...unknown } = {}, extra = []) {
   for (const key of Object.keys(unknown))

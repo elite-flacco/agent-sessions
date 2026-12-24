@@ -4,7 +4,7 @@ Read before editing `src/db/` schema or migrations, `src/lib/queries.ts`, client
 
 - Schema changes must update both `src/db/schema.ts` and the bootstrap SQL in `src/db/client.ts`, then run `npm run db:generate`.
 - Keep generated migrations in `drizzle/`. For every migration, append the matching ordered `alreadyPresent` predicate in `src/db/migrate.ts` so bootstrap-created databases can establish the correct baseline.
-- Client components may import only types from `src/lib/queries.ts`. Put client-safe runtime values in `src/lib/types.ts`, `src/lib/labels.ts`, or `src/lib/format.ts`.
+- Put client-safe runtime values in `src/lib/types.ts`, `src/lib/labels.ts`, or `src/lib/format.ts`.
 - Never expose `sessions.source_path` through client-side session list data. Allowlisted inventory and scheduled-task source paths are intentionally displayable.
 - Session list and detail queries display ancestors of fresh running sessions as running. Resolve the provider-scoped hierarchy before applying list filters and limits. Stored status and timestamps describe each session's own activity.
 - The sessions `scheduled` filter (`only` / `exclude`, absent by default) resolves whole subtrees, not single rows: `scheduledSubtreeSessionIds` expands each flagged run to its descendants so `only` keeps a scheduled run's subagents nested under it and `exclude` does not promote them to top-level rows. It shares `getSessionsMatchingFilters`, so the Projects rollup honours it too.

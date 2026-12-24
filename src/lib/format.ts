@@ -57,10 +57,6 @@ export function absoluteTime(value: string | number): string {
   return `${part("month")} ${part("day")}, ${part("year")}, ${part("hour")}:${part("minute")} ${part("dayPeriod")}`;
 }
 
-export function isOlderThan(value: string, milliseconds: number): boolean {
-  return Date.now() - new Date(value).getTime() > milliseconds;
-}
-
 export function formatTokens(value: number): string {
   if (value >= 1_000_000_000)
     return `${(value / 1_000_000_000).toFixed(1)}B tok`;

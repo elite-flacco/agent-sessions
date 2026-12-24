@@ -13,7 +13,7 @@ import { discoverZcode } from "./zcode";
 export type * from "./types";
 export { buildComparisonRows, findComparisonDuplicates } from "./normalize";
 
-export interface ProviderInventoryPaths {
+interface ProviderInventoryPaths {
   configPath?: string;
   skillsPath?: string;
   instructionPath?: string;

@@ -69,7 +69,7 @@ export const statusLabels: Record<SessionStatus, string> = {
   unknown: "Unknown",
 };
 
-export const statusReasonLabels: Record<StatusReason, string> = {
+const statusReasonLabels: Record<StatusReason, string> = {
   usage_limit: "Usage limit",
   insufficient_balance: "Insufficient balance",
   network_error: "Network error",

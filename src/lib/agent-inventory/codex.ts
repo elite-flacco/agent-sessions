@@ -345,7 +345,7 @@ async function readCodexProjectNames(
  * allowlist exception). Returns `{ tasks, warnings }` so the caller can merge
  * per-file read warnings into the inventory-level warnings array.
  */
-export async function discoverCodexScheduledTasks(homeDir: string): Promise<{
+async function discoverCodexScheduledTasks(homeDir: string): Promise<{
   tasks: ScheduledTask[];
   warnings: ScheduledTask["warnings"];
 }> {

@@ -9,13 +9,13 @@ import type { AgentSetupFilters } from "./filters";
 import { inventorySourceFor } from "./meta";
 import { scheduledTasksFor } from "./tasks-view";
 
-export interface ContextSummaryMetric {
+interface ContextSummaryMetric {
   value: string;
   label: string;
   tone?: "success" | "warning" | "danger";
 }
 
-export function ContextSummary({
+function ContextSummary({
   ariaLabel,
   title,
   metrics,

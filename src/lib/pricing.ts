@@ -28,7 +28,7 @@ const ZAI_SOURCE = "https://docs.z.ai/guides/overview/pricing";
 // publishes an explicit cache-write rate for the gpt-5.6 and gpt-6 families
 // (1.25x input); gpt-5.5 and earlier, like Z.ai, list no cache-write
 // premium, so writes price as ordinary input there.
-export const PRICING_TABLE: PricingEntry[] = [
+const PRICING_TABLE: PricingEntry[] = [
   {
     model: "claude-fable-5-2",
     inputPerMTok: 8,

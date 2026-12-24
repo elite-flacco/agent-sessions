@@ -121,7 +121,7 @@ async function readDesktopScheduledTasks(
  * scheduled-task store by task id. Tasks absent from the store fall back to
  * the frontmatter name and `scheduleMissing: true`.
  */
-export async function discoverClaudeScheduledTasks(
+async function discoverClaudeScheduledTasks(
   homeDir: string,
 ): Promise<ScheduledTask[]> {
   const tasks: ScheduledTask[] = [];
