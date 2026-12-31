@@ -616,16 +616,6 @@ function unique<T>(values: T[]): T[] {
   return [...new Set(values)];
 }
 
-function isRepositoryBacked(row: ProjectRow): boolean {
-  if (
-    (row.branches?.split(",") ?? []).some(
-      (branch) => branch.toUpperCase() !== "HEAD",
-    )
-  )
-    return true;
-  return (row.workdirs?.split(",") ?? []).some((cwd) => findGitRoot(cwd));
-}
-
 function projectsFromSessions(sessions: SessionListItem[]): ProjectSummary[] {
   const byRepository = new Map<string | null, SessionListItem[]>();
   for (const session of sessions) {
@@ -687,7 +677,7 @@ function summarizeProjects(rows: ProjectRow[]): ProjectSummary[] {
       key: row.repository ?? UNKNOWN_PROJECT_KEY,
       repository: row.repository,
       githubUrl: resolveProjectGitHubUrl(workdirs),
-      category: isRepositoryBacked(row) ? "project" : "task",
+      category: workdirs.some(findGitRoot) ? "project" : "task",
       sessionCount: row.sessionCount,
       activeCount: row.activeCount,
       providers: (row.providers?.split(",") ?? []) as AgentProvider[],

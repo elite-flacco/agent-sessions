@@ -11,6 +11,7 @@ const HOUR_MS = 60 * 60 * 1000;
 
 beforeAll(async () => {
   directory = await fs.mkdtemp(path.join(os.tmpdir(), "agentarium-cost-"));
+  await fs.mkdir(path.join(directory, ".git"));
   process.env.AGENTARIUM_DATABASE_PATH = path.join(directory, "agentarium.db");
   vi.resetModules();
   ({ sqlite } = await import("@/db/client"));
@@ -230,8 +231,8 @@ describe("getProjectsWithCosts", () => {
 
   it("does not cap all-time project cost summaries at the session-table limit", () => {
     const insert = sqlite.prepare(`INSERT INTO sessions
-      (external_id, provider, title, repository, branch, status, started_at, updated_at, ended_at)
-      VALUES (?, 'codex', ?, ?, 'main', 'completed', ?, ?, ?)`);
+      (external_id, provider, title, repository, cwd, status, started_at, updated_at, ended_at)
+      VALUES (?, 'codex', ?, ?, ?, 'completed', ?, ?, ?)`);
     const usage = sqlite.prepare(`INSERT INTO session_model_usage
       (session_id, model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, reported_cost_usd)
       VALUES (?, 'pi-model', 1000, 500, 0, 0, 3)`);
@@ -240,6 +241,7 @@ describe("getProjectsWithCosts", () => {
       "uncapped-project-cost",
       "Older priced project session",
       "uncapped-project",
+      directory,
       oldAt,
       oldAt,
       oldAt,
@@ -252,6 +254,7 @@ describe("getProjectsWithCosts", () => {
           `project-cost-filler-${index}`,
           `Newer filler ${index}`,
           "filler-project",
+          null,
           at,
           at,
           at,
@@ -283,14 +286,15 @@ describe("getProjectsWithCosts", () => {
     const now = Date.now();
     const insert = sqlite.prepare(`INSERT INTO sessions
       (external_id, provider, parent_external_id, session_kind, agent_depth,
-       title, repository, branch, status, started_at, updated_at, ended_at)
-      VALUES (?, 'codex', ?, ?, ?, ?, 'alignment', 'main', 'completed', ?, ?, ?)`);
+       title, repository, cwd, status, started_at, updated_at, ended_at)
+      VALUES (?, 'codex', ?, ?, ?, ?, 'alignment', ?, 'completed', ?, ?, ?)`);
     const parent = insert.run(
       "alignment-parent",
       null,
       "main",
       0,
       "Unpriced parent",
+      directory,
       new Date(now - 2 * HOUR_MS).toISOString(),
       new Date(now - 1 * HOUR_MS).toISOString(),
       new Date(now - 1 * HOUR_MS).toISOString(),
@@ -301,6 +305,7 @@ describe("getProjectsWithCosts", () => {
       "subagent",
       1,
       "Priced child",
+      directory,
       new Date(now - 1 * HOUR_MS).toISOString(),
       new Date(now - 0.5 * HOUR_MS).toISOString(),
       new Date(now - 0.5 * HOUR_MS).toISOString(),

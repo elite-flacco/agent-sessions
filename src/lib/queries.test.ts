@@ -14,15 +14,19 @@ beforeAll(async () => {
   vi.resetModules();
   ({ sqlite } = await import("@/db/client"));
   queries = await import("./queries");
+  for (const name of ["relay", "beacon", "activity-limit", "calendar-test"]) {
+    await fs.mkdir(path.join(directory, name, ".git"), { recursive: true });
+  }
   const insert = sqlite.prepare(`INSERT INTO sessions
-    (external_id, provider, title, repository, branch, status, started_at, updated_at, ended_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    (external_id, provider, title, repository, cwd, branch, status, started_at, updated_at, ended_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const now = new Date();
   insert.run(
     "1",
     "codex",
     "Build Relay filters",
     "relay",
+    path.join(directory, "relay"),
     "main",
     "completed",
     now.toISOString(),
@@ -34,7 +38,8 @@ beforeAll(async () => {
     "pi",
     "Inspect agent cost",
     "ai-compass",
-    null,
+    path.join(directory, "ai-compass"),
+    "main",
     "interrupted",
     new Date(now.getTime() - 40 * 24 * 60 * 60 * 1000).toISOString(),
     now.toISOString(),
@@ -44,6 +49,7 @@ beforeAll(async () => {
     "3",
     "zcode",
     "Stale runner",
+    null,
     null,
     null,
     "running",
@@ -56,6 +62,7 @@ beforeAll(async () => {
     "codex",
     "Fresh runner",
     "beacon",
+    path.join(directory, "beacon"),
     "feature/beacon",
     "running",
     new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString(),
@@ -463,10 +470,8 @@ describe("session queries", () => {
   it("lists only git-backed project options with session counts", () => {
     const options = queries.getProjectOptions();
     const keys = options.map((option) => option.key);
-    // "relay" (branch main) and "beacon" (feature/beacon) are Git-backed.
     expect(keys).toEqual(expect.arrayContaining(["relay", "beacon"]));
-    // "ai-compass" has no branch or Git workdir, and null-repo sessions are
-    // tasks — neither belongs in the repository filter.
+    // A recorded branch without a checkout is insufficient.
     expect(keys).not.toContain("ai-compass");
     expect(keys).not.toContain("(unknown)");
     expect(options.find((option) => option.key === "relay")).toMatchObject({
@@ -549,8 +554,8 @@ describe("project and overview queries", () => {
   it("keeps only the five most recent project activity entries", () => {
     const now = Date.now();
     const insertSession = sqlite.prepare(`INSERT INTO sessions
-      (external_id, provider, title, repository, branch, status, started_at, updated_at, ended_at)
-      VALUES (?, 'codex', ?, 'activity-limit', 'main', 'completed', ?, ?, ?)`);
+      (external_id, provider, title, repository, cwd, branch, status, started_at, updated_at, ended_at)
+      VALUES (?, 'codex', ?, 'activity-limit', ?, 'main', 'completed', ?, ?, ?)`);
     const insertEvent = sqlite.prepare(`INSERT INTO activity_events
       (session_id, external_id, kind, title, occurred_at)
       VALUES (?, ?, 'completed', 'Session completed', ?)`);
@@ -560,6 +565,7 @@ describe("project and overview queries", () => {
       const result = insertSession.run(
         `activity-limit-${index}`,
         `Activity ${index}`,
+        path.join(directory, "activity-limit"),
         occurredAt,
         occurredAt,
         occurredAt,
@@ -660,11 +666,12 @@ describe("project and overview queries", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-16T17:00:00.000Z"));
     const insert = sqlite.prepare(`INSERT INTO sessions
-      (external_id, provider, title, repository, branch, status, started_at, updated_at)
-      VALUES (?, 'codex', ?, 'calendar-test', 'main', 'completed', ?, ?)`);
+      (external_id, provider, title, repository, cwd, branch, status, started_at, updated_at)
+      VALUES (?, 'codex', ?, 'calendar-test', ?, 'main', 'completed', ?, ?)`);
     insert.run(
       "calendar-today",
       "Today's priced run",
+      path.join(directory, "calendar-test"),
       "2026-08-16T16:00:00.000Z",
       "2026-08-16T16:30:00.000Z",
     );
