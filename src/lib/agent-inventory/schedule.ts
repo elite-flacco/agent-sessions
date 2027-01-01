@@ -33,7 +33,7 @@ function pairValues(pairs: Map<string, string[]>, key: string): string[] {
     .filter((value) => value.length > 0);
 }
 
-function formatTime(hour: number, minute: number): string {
+export function formatTime(hour: number, minute: number): string {
   const suffix = hour < 12 ? "AM" : "PM";
   const hour12 = hour % 12 === 0 ? 12 : hour % 12;
   return `${hour12}:${String(minute).padStart(2, "0")} ${suffix}`;
@@ -54,6 +54,12 @@ export function humanizeSchedule(raw: string): string | undefined {
   if (Number.isNaN(hour) || Number.isNaN(minute)) return undefined;
   const time = formatTime(hour, minute);
 
+  const interval = Number(pairs.get("INTERVAL")?.[0] ?? 1);
+  if (interval !== 1) {
+    return freq === "DAILY" && Number.isInteger(interval) && interval > 1
+      ? `Every ${interval} days at ${time}`
+      : undefined;
+  }
   if (freq === "DAILY") return `Daily at ${time}`;
 
   if (freq === "WEEKLY") {
@@ -297,4 +303,82 @@ export function compareScheduledTasks(
   const [aa, af, at] = scheduledTaskSortKey(a);
   const [ba, bf, bt] = scheduledTaskSortKey(b);
   return aa - ba || af - bf || at - bt;
+}
+
+// Times are minutes after local midnight. An unknown rule is distinct from
+// a supported rule with no occurrences on this date.
+export function scheduledMinutes(
+  raw: string | undefined,
+  date: Date,
+): number[] | undefined {
+  if (!raw) return undefined;
+  const cron = parseCron(raw);
+  if (cron) {
+    const [, , dom, , dow] = raw.trim().split(/\s+/);
+    const monthDay = cron.daysOfMonth.includes(date.getDate());
+    const weekday = cron.daysOfWeek.includes(date.getDay());
+    // Cron matches either day field when both are restricted.
+    const matches =
+      dom.startsWith("*") || dow.startsWith("*")
+        ? monthDay && weekday
+        : monthDay || weekday;
+    if (!matches || !cron.months.includes(date.getMonth() + 1)) return [];
+    return cron.hours.flatMap((hour) =>
+      cron.minutes.map((minute) => hour * 60 + minute),
+    );
+  }
+
+  const pairs = parsePairs(raw.toUpperCase());
+  // Multi-period intervals require a start date that inventory does not supply.
+  if (
+    [...pairs.keys()].some(
+      (key) =>
+        ![
+          "FREQ",
+          "BYDAY",
+          "BYMONTHDAY",
+          "BYHOUR",
+          "BYMINUTE",
+          "BYSECOND",
+          "INTERVAL",
+        ].includes(key),
+    ) ||
+    (pairs.has("INTERVAL") && pairs.get("INTERVAL")?.join() !== "1") ||
+    (pairs.has("BYSECOND") && pairs.get("BYSECOND")?.join() !== "0")
+  )
+    return undefined;
+  const frequency = pairs.get("FREQ")?.join();
+  const days = pairValues(pairs, "BYDAY");
+  const monthDays = pairValues(pairs, "BYMONTHDAY").map(Number);
+  if (
+    !frequency ||
+    !["DAILY", "WEEKLY", "MONTHLY"].includes(frequency) ||
+    (frequency === "WEEKLY" && !days.length) ||
+    (frequency === "MONTHLY" && !monthDays.length) ||
+    days.some((day) => !DAY_NAMES[day]) ||
+    monthDays.some((day) => !Number.isInteger(day) || day < 1 || day > 31)
+  )
+    return undefined;
+  if (
+    days.length &&
+    !days.some((day) => DAY_NAMES[day] === CRON_DAY_NAMES[date.getDay()])
+  )
+    return [];
+  if (monthDays.length && !monthDays.includes(date.getDate())) return [];
+  const hours = (pairs.has("BYHOUR") ? pairValues(pairs, "BYHOUR") : ["0"]).map(
+    Number,
+  );
+  const minutes = (
+    pairs.has("BYMINUTE") ? pairValues(pairs, "BYMINUTE") : ["0"]
+  ).map(Number);
+  if (
+    hours.some((h) => !Number.isInteger(h) || h < 0 || h > 23) ||
+    minutes.some((m) => !Number.isInteger(m) || m < 0 || m > 59)
+  )
+    return undefined;
+  return [
+    ...new Set(
+      hours.flatMap((hour) => minutes.map((minute) => hour * 60 + minute)),
+    ),
+  ].sort((a, b) => a - b);
 }

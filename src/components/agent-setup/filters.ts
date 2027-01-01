@@ -13,6 +13,7 @@ export interface AgentSetupFilters {
   view: AgentSetupViewMode;
   comparisonMode?: "attention";
   q?: string;
+  week?: string;
   provider?: AgentProvider;
   kind?: AgentSetupKind;
   status?: CapabilityStatus;
@@ -40,6 +41,7 @@ export function parseAgentSetupFilters(
     view,
     comparisonMode:
       firstParam(params.comparison) === "attention" ? "attention" : undefined,
+    week: view === "tasks" ? firstParam(params.week) : undefined,
     q: firstParam(params.q)?.trim() || undefined,
     provider: agentProviders.includes(scopedProvider as AgentProvider)
       ? (scopedProvider as AgentProvider)
@@ -71,6 +73,7 @@ export function setupHref(
   if (next.comparisonMode === "attention") {
     params.set("comparison", "attention");
   }
+  if (next.view === "tasks" && next.week) params.set("week", next.week);
   if (next.q) params.set("q", next.q);
   if (next.provider) params.set("provider", next.provider);
   if (next.kind) params.set("kind", next.kind);

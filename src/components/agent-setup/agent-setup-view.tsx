@@ -85,7 +85,7 @@ export function AgentSetupView({ inventories, filters }: AgentSetupViewProps) {
       {filters.view === "compare" ? (
         <ComparisonView inventories={inventories} filters={filters} />
       ) : filters.view === "tasks" ? (
-        <ScheduledTasksView inventories={inventories} />
+        <ScheduledTasksView inventories={inventories} filters={filters} />
       ) : (
         <InventoryView inventories={inventories} filters={filters} />
       )}
@@ -95,11 +95,12 @@ export function AgentSetupView({ inventories, filters }: AgentSetupViewProps) {
 
 function FilterForm({ filters }: { filters: AgentSetupFilters }) {
   if (filters.view === "tasks") {
-    // Tasks have no kind/status/provider filter dimensions; only preserve the
-    // view param so form submission (e.g. a search) doesn't revert to inventory.
     return (
       <AgentFilterForm>
         <input type="hidden" name="view" value="tasks" />
+        {filters.week && (
+          <input type="hidden" name="week" value={filters.week} />
+        )}
         <label className="search-control">
           <span className="sr-only">Search scheduled tasks</span>
           <Search size={14} />

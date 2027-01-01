@@ -2151,7 +2151,7 @@ describe("Scheduled tasks view", () => {
     },
   ];
 
-  test("renders the tab and task rows in a single table", () => {
+  test("renders recurring events and keeps paused tasks outside the week", () => {
     const { container } = render(
       <AgentSetupView
         inventories={taskInventories}
@@ -2159,14 +2159,14 @@ describe("Scheduled tasks view", () => {
       />,
     );
     expect(screen.getByRole("link", { name: "Scheduled tasks" })).toBeDefined();
-    // No count summary line (removed); tasks render directly in the table.
+
     expect(container.textContent).not.toMatch(
       /\d+ scheduled tasks? across agents\./,
     );
-    // Task names and schedules render in the table.
-    screen.getByText("Weekly digest");
+    expect(container.querySelectorAll(".task-day")).toHaveLength(7);
+    expect(screen.getAllByText("Weekly digest")).toHaveLength(2);
     screen.getByText("Mondays at 08:00");
-    screen.getByText("Nightly cleanup");
+    expect(screen.getAllByText("Nightly cleanup")).toHaveLength(8);
     screen.getByText("Daily at 02:00");
     screen.getByText("Monthly report");
   });
@@ -2213,22 +2213,27 @@ describe("Scheduled tasks view", () => {
     expect(metrics?.querySelector("strong")?.textContent).toBe("3");
   });
 
-  test("sorts by cadence: active daily before active weekly before paused", () => {
-    render(
+  test("orders events by local time and preserves search across year boundaries", () => {
+    const { container } = render(
       <AgentSetupView
         inventories={taskInventories}
-        filters={parseAgentSetupFilters({ view: "tasks" })}
+        filters={parseAgentSetupFilters({
+          view: "tasks",
+          week: "2026-12-28",
+          q: "codex",
+        })}
       />,
     );
-    // The task-name cells are <strong> elements; collect them in DOM order.
-    const taskNames = Array.from(
-      document.querySelectorAll(".agent-task-name"),
-    ).map((el) => el.textContent);
-    expect(taskNames).toEqual([
-      "Nightly cleanup",
-      "Weekly digest",
-      "Monthly report",
-    ]);
+    const monday = container.querySelectorAll(
+      ".task-day:first-child .task-event",
+    );
+    expect(monday[0].textContent).toContain("Nightly cleanup");
+    expect(monday[1].textContent).toContain("Weekly digest");
+    expect(monday[1].classList.contains("badge-agent-codex")).toBe(true);
+    expect(
+      screen.getByRole("link", { name: "Next week" }).getAttribute("href"),
+    ).toBe("/agents?view=tasks&week=2027-01-04&q=codex");
+    expect(screen.queryByText("Monthly report")).toBeNull();
   });
 
   test("does not render per-provider provenance labels or Pi empty card", () => {
@@ -2244,19 +2249,56 @@ describe("Scheduled tasks view", () => {
     expect(container.textContent).not.toMatch(/Read from ~\/\.codex/i);
   });
 
-  test("uses exclusive accordion — details share one name", () => {
+  test("groups frequent runs and retains unplaced active tasks", () => {
+    const inventory = taskInventories[0];
+    const [weekly, daily] = inventory.scheduledTasks!;
     render(
+      <AgentSetupView
+        inventories={[
+          {
+            ...inventory,
+            scheduledTasks: [
+              {
+                ...weekly,
+                scheduleRaw: "*/15 * * * *",
+                scheduleHuman: "Every 15 minutes",
+              },
+              {
+                ...daily,
+                scheduleRaw: undefined,
+                scheduleHuman: undefined,
+                scheduleMissing: true,
+              },
+            ],
+          },
+        ]}
+        filters={parseAgentSetupFilters({ view: "tasks" })}
+      />,
+    );
+    expect(screen.getAllByText("12:00 AM · 96 runs")).toHaveLength(7);
+    expect(
+      screen.getByText("Schedule unavailable").closest("details")?.textContent,
+    ).toContain("Nightly cleanup");
+  });
+
+  test("reuses one detail popover per active task", () => {
+    const { container } = render(
       <AgentSetupView
         inventories={taskInventories}
         filters={parseAgentSetupFilters({ view: "tasks" })}
       />,
     );
-    const details = document.querySelectorAll("details.agent-task-row");
-    expect(details.length).toBe(3);
-    const names = new Set(
-      Array.from(details).map((d) => d.getAttribute("name")),
+    expect(container.querySelectorAll("[popover]")).toHaveLength(2);
+    for (const event of container.querySelectorAll(".task-event")) {
+      expect(
+        document
+          .getElementById(event.getAttribute("popovertarget")!)
+          ?.hasAttribute("popover"),
+      ).toBe(true);
+    }
+    expect(container.querySelectorAll("details.agent-task-row")).toHaveLength(
+      1,
     );
-    expect(names.size).toBe(1);
   });
 
   test("shows model and instruction body inside detail", () => {
@@ -2266,7 +2308,7 @@ describe("Scheduled tasks view", () => {
         filters={parseAgentSetupFilters({ view: "tasks" })}
       />,
     );
-    // jsdom renders <details> body content even when collapsed.
+
     expect(container.textContent).toContain("gpt-5.5");
     expect(container.textContent).toContain("Summarize the week.");
   });

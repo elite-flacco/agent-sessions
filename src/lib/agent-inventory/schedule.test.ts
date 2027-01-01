@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   compareScheduledTasks,
+  scheduledMinutes,
   humanizeCron,
   humanizeSchedule,
   scheduledTaskSortKey,
@@ -8,6 +9,11 @@ import {
 import type { ScheduledTask } from "./types";
 
 describe("humanizeSchedule", () => {
+  test("retains the interval even without a calendar anchor", () => {
+    expect(humanizeSchedule("FREQ=DAILY;INTERVAL=3;BYHOUR=9")).toBe(
+      "Every 3 days at 9:00 AM",
+    );
+  });
   test("weekly single day with time", () => {
     expect(
       humanizeSchedule("FREQ=WEEKLY;BYDAY=MO;BYHOUR=8;BYMINUTE=0;BYSECOND=0"),
@@ -241,5 +247,31 @@ describe("scheduledTaskSortKey", () => {
       compareScheduledTasks,
     );
     expect(sorted.map((t) => t.id)).toEqual(["ad", "aw", "pd"]);
+  });
+});
+
+describe("scheduledMinutes", () => {
+  const monday = new Date(2027, 1, 1);
+  test("matches RRULE weekdays, month dates and multiple times", () => {
+    expect(
+      scheduledMinutes(
+        "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;BYHOUR=17,8;BYMINUTE=15",
+        monday,
+      ),
+    ).toEqual([495, 1035]);
+    expect(
+      scheduledMinutes("FREQ=MONTHLY;BYMONTHDAY=1;BYHOUR=10", monday),
+    ).toEqual([600]);
+    expect(scheduledMinutes("FREQ=MONTHLY;BYMONTHDAY=31", monday)).toEqual([]);
+    expect(
+      scheduledMinutes("FREQ=DAILY;INTERVAL=3;BYHOUR=9", monday),
+    ).toBeUndefined();
+  });
+  test("matches cron steps, weekday ranges and Sunday aliases", () => {
+    expect(scheduledMinutes("*/20 8 * * 1-5", monday)).toEqual([480, 500, 520]);
+    expect(scheduledMinutes("0 10 * * 7", new Date(2027, 1, 7))).toEqual([600]);
+    expect(scheduledMinutes("0 9 1 * 4", monday)).toEqual([540]);
+    expect(scheduledMinutes("0 9 * 3 *", monday)).toEqual([]);
+    expect(scheduledMinutes("invalid", monday)).toBeUndefined();
   });
 });
